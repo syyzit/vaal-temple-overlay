@@ -1,0 +1,33 @@
+# Every push builds the installer. Pushing a vX.Y.Z tag also publishes it as a release.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: write
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: choco install innosetup --no-progress -y
+      - run: ./build.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VaalTempleOverlay-Setup
+          path: dist/VaalTempleOverlay-Setup.exe
+      - name: publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -q "^VERSION = '${GITHUB_REF_NAME#v}'" temple.py
+          gh release create "$GITHUB_REF_NAME" dist/VaalTempleOverlay-Setup.exe --title "$GITHUB_REF_NAME" --generate-notes
