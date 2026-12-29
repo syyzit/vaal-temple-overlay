@@ -19,6 +19,24 @@ jobs:
       - run: choco install innosetup --no-progress -y
       - run: ./build.ps1
         shell: pwsh
+      - name: installs and uninstalls cleanly
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          $app = "$env:LOCALAPPDATA\Programs\Vaal Temple Overlay"
+          $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Vaal Temple Overlay.lnk"
+          $setup = Start-Process dist\VaalTempleOverlay-Setup.exe $quiet -Wait -PassThru
+          if ($setup.ExitCode) { throw "setup ended with $($setup.ExitCode)" }
+          foreach ($file in "$app\VaalTempleOverlay.exe", $menu) { if (!(Test-Path $file)) { throw "missing $file" } }
+          foreach ($name in 'bridge.js', 'config.json', 'icon.ico', 'LICENSE', 'NOTICE.md') { if (!(Test-Path "$app\_internal\$name")) { throw "missing $name" } }
+          foreach ($file in Get-ChildItem site -Recurse -File) {
+            $copy = Join-Path "$app\_internal" (Resolve-Path $file.FullName -Relative)
+            if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash $copy).Hash) { throw "differs: $copy" }
+          }
+          Start-Process "$app\unins000.exe" $quiet -Wait
+          for ($n = 0; $n -lt 20 -and (Test-Path "$app\VaalTempleOverlay.exe"); $n++) { Start-Sleep 1 }
+          if ((Test-Path "$app\VaalTempleOverlay.exe") -or (Test-Path $menu)) { throw 'uninstall left files behind' }
       - uses: actions/upload-artifact@v4
         with:
           name: VaalTempleOverlay-Setup
