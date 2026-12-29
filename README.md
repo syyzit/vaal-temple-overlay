@@ -32,6 +32,8 @@ To remove it, use **Settings → Apps → Installed apps**.
 - **After a run,** close the temple with the red button at the bottom of the console. The next plan then appears.
 - **To hunt Atziri,** pick the Atziri mode in settings.
 
+The overlay runs in the background. Its chest icon is by the clock, sometimes under the **^** arrow. Right-click it to quit.
+
 If a tile is read wrong, move the cursor off the temple and press F7, or press **Fix** on the panel.
 
 ## Is it safe?

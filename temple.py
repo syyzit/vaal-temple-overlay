@@ -21,6 +21,7 @@ import crystals
 import lang
 import look
 import medallions
+import single
 from lang import tr
 
 VERSION = '1.0.0'
@@ -1865,16 +1866,19 @@ def warm():
 
 
 def main():
-    server, updated = None, '--updated' in sys.argv
+    global PORT, ORIGIN
+    lock, server, updated = None, None, '--updated' in sys.argv
     for _ in range(60 if updated else 1):  # после обновления прошлая программа ещё закрывается
-        try:
-            server = Server(('127.0.0.1', PORT), Handler)
+        lock = lock or single.only_one('VaalTempleOverlay')     # держим до выхода из программы
+        server = lock and single.serve(PORT, lambda port: Server(('127.0.0.1', port), Handler))
+        if server:
             break
-        except OSError:
-            updated and time.sleep(.5)
+        updated and time.sleep(.5)
     if not server:
-        user32.MessageBoxW(0, tr('Программа уже запущена: её значок у часов. Если значка нет, порт занят (port в config.json).'), NAME, 0x30)
+        user32.MessageBoxW(0, tr('Программа уже запущена. Её значок с сундуком у часов, возможно под стрелкой ^.'), NAME, 0x30)
         return
+    PORT = server.server_address[1]     # свой порт бывает занят другой программой
+    ORIGIN = f'http://127.0.0.1:{PORT}'
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=hotkeys, daemon=True).start()
     app = Overlay()

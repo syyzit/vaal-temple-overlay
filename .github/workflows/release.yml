@@ -19,6 +19,7 @@ jobs:
       - run: choco install innosetup --no-progress -y
       - run: ./build.ps1
         shell: pwsh
+      - run: python -m unittest -v
       - name: installs and uninstalls cleanly
         shell: pwsh
         run: |
