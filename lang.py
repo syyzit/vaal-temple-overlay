@@ -1,6 +1,8 @@
-"""Тексты на двух языках. Свои пишем по-русски, сайт отдаёт английские: переводим и то и другое на выбранный."""
+"""Тексты на трёх языках. Свои пишем по-русски, сайт отдаёт английские: переводим и то и другое на выбранный. Польские лежат в lang_pl.py."""
 import ctypes
 import re
+
+import lang_pl
 
 language = 'ru'
 
@@ -232,13 +234,22 @@ OWN_RULES = [
 ]
 
 
+NAMES = (('en', 'English'), ('pl', 'Polski'), ('ru', 'Русский'))    # кнопки в настройках
+TEXTS = {'en': (OWN, OWN_RULES), 'pl': ({**lang_pl.OWN, **lang_pl.SITE}, lang_pl.OWN_RULES + lang_pl.SITE_RULES), 'ru': (SITE, SITE_RULES)}
+TILES = {'pl': lang_pl.SLOTS, 'ru': SLOTS}
+
+
+def pick(code):
+    """Язык по коду Windows: польский, русский (и для украинской и белорусской), остальным английский."""
+    return {0x15: 'pl', 0x19: 'ru', 0x22: 'ru', 0x23: 'ru'}.get(code & 0x3FF, 'en')
+
+
 def system():
-    """Русский для русской, украинской и белорусской Windows, остальным английский."""
-    return 'ru' if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF in (0x19, 0x22, 0x23) else 'en'
+    return pick(ctypes.windll.kernel32.GetUserDefaultUILanguage())
 
 
 def tr(text):
-    table, rules = (SITE, SITE_RULES) if language == 'ru' else (OWN, OWN_RULES)
+    table, rules = TEXTS[language]
     if text in table:
         return table[text]
     for pattern, to in rules:
@@ -249,7 +260,6 @@ def tr(text):
 
 
 def slot(title):
-    if language == 'ru':
-        for a, b in SLOTS:
-            title = title.replace(a, b)
+    for a, b in TILES.get(language, ()):
+        title = title.replace(a, b)
     return title

@@ -24,7 +24,7 @@ import medallions
 import single
 from lang import tr
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 NAME = 'Vaal Temple Overlay'
 
 CODE = Path(__file__).resolve().parent  # файлы программы; в exe это временная папка
@@ -42,7 +42,7 @@ except (OSError, ValueError):
     pass
 if CFG['mode'] == 'clean':  # такого режима больше нет: змейка сама растёт вокруг старых комнат
     CFG['mode'] = 'farm'
-lang.language = CFG['language'] or lang.system()
+lang.language = CFG['language'] if CFG['language'] in lang.TEXTS else lang.system()
 DEFAULT = json.loads((CODE / 'config.json').read_text(encoding='utf-8'))
 DEFAULT_KEYS, DEFAULT_PANEL = DEFAULT['keys'], DEFAULT['panel']
 PORT = CFG['port']
@@ -1418,7 +1418,7 @@ class Overlay:
                 s.text(tr('Новый режим сработает со следующего снимка храма.'), look.DIM, 13)
             s.check(tr('Взяты все 36 очков Атласа для храма'), 'set:atlas', CFG['atlas'])
             s.text(tr('Язык'), look.DIM, 14)
-            s.buttons([(t, f'set:lang:{k}', 'on' if lang.language == k else '', None) for k, t in (('ru', 'Русский'), ('en', 'English'))])
+            s.buttons([(t, f'set:lang:{k}', 'on' if lang.language == k else '', None) for k, t in lang.NAMES])
             s.text(tr('Размер панели'), look.DIM, 14)
             s.buttons([(f'{n}%', f'set:size:{n}', 'on' if CFG['size'] == n else '', None) for n in (85, 100, 115, 130)])
             s.check(tr('Список ходов рядом с храмом'), 'set:list', CFG['list'])
